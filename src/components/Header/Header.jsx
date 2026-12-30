@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import styles from './Header.module.css';
 import Logo from '../../assets/logo.jpeg';
-import { Link, useLocation } from 'react-router-dom';
-import { FaBars, FaTimes, FaHome, FaBroadcastTower, FaFutbol, FaPodcast, FaNewspaper, FaCalendarAlt } from 'react-icons/fa';
+import { toast } from 'sonner'
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { FaBars, FaTimes, FaHome, FaBroadcastTower, FaFutbol, FaPodcast, FaNewspaper, FaCalendarAlt,FaSignOutAlt } from 'react-icons/fa';
+import {useAuth} from '../../context/AuthContext'
 
 export default function Header() {
     const location = useLocation();
-    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const { logout, user } = useAuth();
+  const navigate = useNavigate()
 
     const isActiveLink = (path) => {
         return location.pathname === path ? styles.active : '';
@@ -18,7 +22,13 @@ export default function Header() {
 
     const closeMobileMenu = () => {
         setIsMobileMenuOpen(false);
-    };
+  };
+
+  const handleLogout = () => {
+    logout();
+    navigate("/")
+    toast.error('¡Nos vemos en la proxima!')
+  }
 
     const navItems = [
         { path: '/', icon: <FaHome />, label: 'Inicio' },
@@ -48,8 +58,8 @@ export default function Header() {
                     <ul className={styles.navList}>
                         {navItems.map(item => (
                             <li key={item.path}>
-                                <Link 
-                                    to={item.path} 
+                                <Link
+                                    to={item.path}
                                     className={`${styles.navLink} ${isActiveLink(item.path)}`}
                                 >
                                     <span className={styles.navIcon}>{item.icon}</span>
@@ -58,23 +68,14 @@ export default function Header() {
                             </li>
                         ))}
                     </ul>
-                </nav>
+          </nav>
 
-                {/* Live Sports Match */}
-                <div className={styles.liveMatch}>
-                    <div className={styles.matchInfo}>
-                        <span className={styles.team}>ARG</span>
-                        <span className={styles.score}>2 - 1</span>
-                        <span className={styles.team}>BRA</span>
-                    </div>
-                    <div className={styles.matchStatus}>
-                        <span className={styles.liveDot}></span>
-                        <span className={styles.liveText}>MIN 78'</span>
-                    </div>
-                </div>
+          <button onClick={handleLogout} className={styles.logoutButton}>
+            <FaSignOutAlt /> {user?.name}
+          </button>
 
                 {/* Mobile Menu Button */}
-                <button 
+                <button
                     className={styles.mobileMenuButton}
                     onClick={toggleMobileMenu}
                     aria-label="Toggle menu"
@@ -85,27 +86,18 @@ export default function Header() {
 
             {/* Mobile Menu Overlay */}
             <div className={`${styles.mobileMenuOverlay} ${isMobileMenuOpen ? styles.active : ''}`}>
-                <div className={styles.mobileMenuContent}>
-                    {/* Mobile Live Match */}
-                    <div className={styles.mobileLiveMatch}>
-                        <div className={styles.matchInfo}>
-                            <span className={styles.team}>ARG</span>
-                            <span className={styles.score}>2 - 1</span>
-                            <span className={styles.team}>BRA</span>
-                        </div>
-                        <div className={styles.matchStatus}>
-                            <span className={styles.liveDot}></span>
-                            <span className={styles.liveText}>EN VIVO - MIN 78'</span>
-                        </div>
-                    </div>
+          <div className={styles.mobileMenuContent}>
+            <button onClick={handleLogout} className={styles.logoutButton}>
+              <FaSignOutAlt /> {user?.name}
+            </button>
 
                     {/* Mobile Navigation */}
                     <nav className={styles.mobileNav}>
                         <ul className={styles.mobileNavList}>
                             {navItems.map(item => (
                                 <li key={item.path}>
-                                    <Link 
-                                        to={item.path} 
+                                    <Link
+                                        to={item.path}
                                         className={`${styles.mobileNavLink} ${isActiveLink(item.path)}`}
                                         onClick={closeMobileMenu}
                                     >
@@ -136,7 +128,7 @@ export default function Header() {
 
             {/* Backdrop */}
             {isMobileMenuOpen && (
-                <div 
+                <div
                     className={styles.backdrop}
                     onClick={closeMobileMenu}
                 />
