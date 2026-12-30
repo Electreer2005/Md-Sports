@@ -128,60 +128,6 @@
     align-items: center;
 }
 
-/* Live Match Indicator */
-.liveMatch {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.3rem;
-    background: rgba(255, 215, 0, 0.1);
-    padding: 0.5rem 0.8rem;
-    border-radius: 8px;
-    border: 1px solid var(--radio-gold);
-    flex-shrink: 0;
-    min-width: 120px;
-}
-
-.matchInfo {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-weight: var(--font-weight-bold);
-    font-size: 0.9rem;
-}
-
-.team {
-    color: var(--radio-white);
-    font-size: 0.8rem;
-}
-
-.score {
-    color: var(--radio-gold);
-    font-size: 1rem;
-}
-
-.matchStatus {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-}
-
-.liveDot {
-    width: 6px;
-    height: 6px;
-    background: var(--radio-playing);
-    border-radius: 50%;
-    animation: pulse 2s infinite;
-}
-
-.liveText {
-    color: var(--radio-playing);
-    font-size: 0.7rem;
-    font-weight: var(--font-weight-bold);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
 /* Mobile Menu Button */
 .mobileMenuButton {
     display: none;
@@ -225,27 +171,6 @@
     flex-direction: column;
 }
 
-/* Mobile Live Match */
-.mobileLiveMatch {
-    background: rgba(255, 215, 0, 0.1);
-    border: 1px solid var(--radio-gold);
-    border-radius: 12px;
-    padding: 1rem;
-    margin-bottom: 2rem;
-}
-
-.mobileLiveMatch .matchInfo {
-    justify-content: center;
-    margin-bottom: 0.5rem;
-}
-
-.mobileLiveMatch .matchStatus {
-    justify-content: center;
-}
-
-.mobileLiveMatch .liveText {
-    font-size: 0.8rem;
-}
 
 /* Mobile Navigation */
 .mobileNavList {
@@ -473,4 +398,61 @@
     .mobileNavLink {
         padding: 0.8rem 1.5rem;
     }
+} 
+/* ============================================
+   BOTÓN DE LOGOUT / USUARIO
+   ============================================ */
+
+.logoutButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1rem;
+  background: rgba(244, 67, 54, 0.12);
+  border: 1px solid rgba(244, 67, 54, 0.45);
+  border-radius: 999px;
+  color: #ff9a90;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 0.25s ease, color 0.25s ease,
+              border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.logoutButton:hover {
+  background: var(--radio-error);
+  border-color: var(--radio-error);
+  color: var(--radio-white);
+  box-shadow: 0 0 12px rgba(244, 67, 54, 0.4);
+}
+
+.logoutButton:focus-visible {
+  outline: 2px solid var(--radio-gold);
+  outline-offset: 3px;
+}
+
+.logoutButton svg {
+  flex-shrink: 0;
+  font-size: 0.95rem;
+}
+
+/* En móvil, el logout de la barra se oculta (el del menú overlay queda) */
+@media (max-width: 768px) {
+  .headerContainer > .logoutButton {
+    display: none;
+  }
+}
+
+/* El del menú móvil ocupa todo el ancho */
+.mobileMenuContent > .logoutButton {
+  width: 100%;
+  justify-content: center;
+  padding: 0.85rem 1rem;
+  margin-bottom: 1.25rem;
+  font-size: 0.95rem;
 }
