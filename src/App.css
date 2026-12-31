@@ -1,6 +1,6 @@
 .MainContainer{
   margin-bottom: 60px;
-  min-height: calc(100vh - 80px); /* Ajusta según la altura del header */
+  min-height: calc(100vh - 80px);
 }
 
 /* Layout Principal */
@@ -65,4 +65,243 @@
 
 .paused .status-indicator {
   background: var(--radio-paused);
+}
+
+/* ============================================
+   BOTONES — Radio Design System
+   ============================================ */
+
+/* ---------- Base ---------- */
+.btn {
+  /* Layout */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+
+  /* Tipografía */
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+
+  /* Espaciado */
+  padding: 0.75rem 1.5rem;
+
+  /* Apariencia */
+  border: 2px solid transparent;
+  border-radius: 9999px; /* pill */
+  background: transparent;
+  color: var(--radio-text-primary);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+
+  /* Transiciones */
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.15s ease;
+}
+
+/* ---------- Variantes ---------- */
+
+/* Primario: dorado sobre charcoal */
+.btn-primary {
+  background: var(--radio-accent);
+  color: var(--radio-charcoal);
+  box-shadow: var(--radio-shadow);
+}
+
+.btn-primary:hover {
+  background: var(--radio-hover);
+  box-shadow: var(--radio-shadow-strong);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active {
+  background: var(--radio-dark-gold);
+  transform: translateY(0);
+  box-shadow: var(--radio-shadow);
+}
+
+/* Secundario: charcoal sólido */
+.btn-secondary {
+  background: var(--radio-player-bg);
+  color: var(--radio-white);
+  box-shadow: 0 4px 12px rgba(47, 47, 47, 0.25);
+}
+
+.btn-secondary:hover {
+  background: #3d3d3d;
+  box-shadow: 0 4px 20px rgba(47, 47, 47, 0.35);
+  transform: translateY(-1px);
+}
+
+.btn-secondary:active {
+  background: #1f1f1f;
+  transform: translateY(0);
+}
+
+/* Outline: borde dorado, relleno al hover */
+.btn-outline {
+  border-color: var(--radio-accent);
+  color: var(--radio-charcoal);
+  background: transparent;
+}
+
+.btn-outline:hover {
+  background: var(--radio-accent);
+  color: var(--radio-charcoal);
+  box-shadow: var(--radio-glow);
+}
+
+.btn-outline:active {
+  background: var(--radio-dark-gold);
+  border-color: var(--radio-dark-gold);
+}
+
+/* Ghost: sin fondo, hover suave */
+.btn-ghost {
+  background: transparent;
+  color: var(--radio-text-secondary);
+}
+
+.btn-ghost:hover {
+  background: var(--radio-surface);
+  color: var(--radio-text-primary);
+}
+
+.btn-ghost:active {
+  background: var(--radio-smoke);
+}
+
+/* ---------- Tamaños ---------- */
+.btn-sm {
+  padding: 0.5rem 1rem;
+  font-size: 0.85rem;
+}
+
+.btn-lg {
+  padding: 1rem 2.25rem;
+  font-size: 1.05rem;
+}
+
+/* ---------- Botón de icono ---------- */
+.btn-icon {
+  padding: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+}
+
+.btn-icon.btn-sm {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.btn-icon.btn-lg {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+
+/* ---------- Estado activo (toggle: shuffle, repeat, etc.) ---------- */
+.btn.is-active {
+  background: var(--radio-accent);
+  color: var(--radio-charcoal);
+  box-shadow: var(--radio-glow);
+}
+
+.btn-outline.is-active,
+.btn-ghost.is-active {
+  background: var(--radio-accent);
+  color: var(--radio-charcoal);
+  border-color: var(--radio-accent);
+}
+
+/* ---------- Estados de interacción ---------- */
+
+/* Focus accesible (solo teclado) */
+.btn:focus-visible {
+  outline: 2px solid var(--radio-accent);
+  outline-offset: 3px;
+}
+
+/* Deshabilitado */
+.btn:disabled,
+.btn[disabled],
+.btn.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+  pointer-events: none;
+}
+
+/* Loading: spinner sobre el texto */
+.btn.is-loading {
+  color: transparent;
+  pointer-events: none;
+  position: relative;
+}
+
+.btn.is-loading::after {
+  content: "";
+  position: absolute;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: btn-spin 0.6s linear infinite;
+  color: var(--radio-charcoal);
+}
+
+@keyframes btn-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ---------- Grupo de botones ---------- */
+.btn-group {
+  display: inline-flex;
+}
+
+.btn-group .btn {
+  border-radius: 0;
+  margin-left: -2px; /* solapa los bordes */
+}
+
+.btn-group .btn:first-child {
+  border-top-left-radius: 9999px;
+  border-bottom-left-radius: 9999px;
+  margin-left: 0;
+}
+
+.btn-group .btn:last-child {
+  border-top-right-radius: 9999px;
+  border-bottom-right-radius: 9999px;
+}
+
+/* ---------- Botón de ancho completo ---------- */
+.btn-block {
+  width: 100%;
+}
+
+/* ---------- Accesibilidad: reducir movimiento ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .btn:hover,
+  .btn:active {
+    transition: none;
+    transform: none;
+  }
+  .btn.is-loading::after {
+    animation: none;
+  }
 }
