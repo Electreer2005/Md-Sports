@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useRef, useState, useEffect } from 'react';
+import React, { createContext, useContext, useRef, useState, useEffect, useCallback } from 'react';
+import { api } from '../services/api'; // misma ruta que en AuthContext
 
 // 📻 Crear contexto de audio
 const AudioContext = createContext();
@@ -23,22 +24,18 @@ export const AudioProvider = ({ children }) => {
     const [isMuted, setIsMuted] = useState(false);
     const [metadata, setMetadata] = useState(null);
 
-    // 🔗 URLs de streams
-    const streams = {
-        main: 'https://stream.radio.co/sddfa8b6b/listen',
-        sports: 'https://stream.radio.co/sddfa8b6b/listen',
-        news: 'https://stream.radio.co/sddfa8b6b/listen',
-        music: 'https://stream.radio.co/sddfa8b6b/listen'
-    };
+    // 🔗 El backend redirige cada canal a STREAM_URL (.env)
+    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+    const streams = ['main', 'sports', 'news', 'music'];
+    const covers = { main: '📻', sports: '⚽', news: '📰', music: '🎵' };
 
     // 🎚️ Inicializar audio y listeners
     useEffect(() => {
         const audio = audioRef.current;
-        audio.crossOrigin = 'anonymous';
         audio.preload = 'none';
         audio.volume = volume / 100;
 
-        const handleLoadStart = () => setIsLoading(true);
+        const handleWaiting = () => setIsLoading(true);
         const handleCanPlay = () => setIsLoading(false);
         const handlePlay = () => { setIsPlaying(true); setIsLoading(false); };
         const handlePause = () => setIsPlaying(false);
@@ -53,7 +50,7 @@ export const AudioProvider = ({ children }) => {
             setIsMuted(audio.muted || audio.volume === 0);
         };
 
-        audio.addEventListener('loadstart', handleLoadStart);
+        audio.addEventListener('waiting', handleWaiting);
         audio.addEventListener('canplay', handleCanPlay);
         audio.addEventListener('play', handlePlay);
         audio.addEventListener('pause', handlePause);
@@ -64,8 +61,8 @@ export const AudioProvider = ({ children }) => {
         // 🧹 Limpieza al desmontar
         return () => {
             audio.pause();
-            audio.src = '';
-            audio.removeEventListener('loadstart', handleLoadStart);
+            audio.removeAttribute('src');
+            audio.removeEventListener('waiting', handleWaiting);
             audio.removeEventListener('canplay', handleCanPlay);
             audio.removeEventListener('play', handlePlay);
             audio.removeEventListener('pause', handlePause);
@@ -75,10 +72,9 @@ export const AudioProvider = ({ children }) => {
         };
     }, []);
 
-    // 🔁 Cambiar de stream
-    const switchStream = async (streamKey) => {
-        const streamUrl = streams[streamKey];
-        if (!streamUrl) {
+    // 🔁 Cambiar de stream (siempre reconecta, para escuchar el vivo)
+    const switchStream = useCallback(async (streamKey) => {
+        if (!streams.includes(streamKey)) {
             setError('Stream no disponible');
             return;
         }
@@ -87,40 +83,28 @@ export const AudioProvider = ({ children }) => {
         try {
             setIsLoading(true);
             setError(null);
-
-            if (!audio.paused) audio.pause();
-            audio.src = streamUrl;
+            audio.src = `${API_URL}/stream/audio/${streamKey}`;
             setCurrentStream(streamKey);
-            updateMetadata(streamKey);
-
             await audio.play();
         } catch (err) {
+            // El navegador bloquea el autoplay y un cambio de canal aborta el anterior
+            if (err.name === 'NotAllowedError' || err.name === 'AbortError') return;
             console.error('Error al cambiar stream:', err);
             setError('No se pudo conectar al stream');
         } finally {
             setIsLoading(false);
         }
-    };
+    }, []);
 
     // ▶️ Reproducir / Pausar
-    const togglePlay = async () => {
+    const togglePlay = useCallback(async () => {
         const audio = audioRef.current;
-        try {
-            if (!audio.src) {
-                await switchStream('main'); // Usa el principal por defecto
-                return;
-            }
-
-            if (audio.paused) {
-                await audio.play();
-            } else {
-                audio.pause();
-            }
-        } catch (err) {
-            console.error('Error en togglePlay:', err);
-            setError('Error al controlar la reproducción');
+        if (audio.paused) {
+            await switchStream(currentStream || 'main');
+        } else {
+            audio.pause();
         }
-    };
+    }, [currentStream, switchStream]);
 
     // 🔊 Control de volumen
     const setAudioVolume = (newVolume) => {
@@ -142,44 +126,27 @@ export const AudioProvider = ({ children }) => {
         }
     };
 
-    // 🏷️ Metadatos simulados
-    const updateMetadata = (streamKey) => {
-        const metadataMap = {
-            main: {
-                title: "MDsports Radio - Transmisión Principal",
-                artist: "En Vivo 24/7",
-                cover: "📻",
-                genre: "Deportes",
-                bitrate: "128kbps",
-                listeners: "2.4K"
-            },
-            sports: {
-                title: "MDsports - Eventos Deportivos",
-                artist: "Cobertura Deportiva",
-                cover: "⚽",
-                genre: "Deportes",
-                bitrate: "128kbps",
-                listeners: "1.8K"
-            },
-            news: {
-                title: "MDsports - Noticias",
-                artist: "Actualidad Deportiva",
-                cover: "📰",
-                genre: "Noticias",
-                bitrate: "128kbps",
-                listeners: "1.2K"
-            },
-            music: {
-                title: "MDsports - Música Deportiva",
-                artist: "Los Éxitos del Deporte",
-                cover: "🎵",
-                genre: "Música",
-                bitrate: "128kbps",
-                listeners: "0.9K"
+    // 🏷️ Metadatos del backend (se actualizan cada 15 s)
+    useEffect(() => {
+        if (!currentStream) return;
+        let active = true;
+
+        const load = async () => {
+            try {
+                const data = await api.stream.metadata(currentStream);
+                if (active) setMetadata({ ...data, cover: covers[currentStream] });
+            } catch (err) {
+                console.warn('No se pudo leer la información del stream', err);
             }
         };
-        setMetadata(metadataMap[streamKey] || metadataMap.main);
-    };
+
+        load();
+        const interval = setInterval(load, 15000);
+        return () => {
+            active = false;
+            clearInterval(interval);
+        };
+    }, [currentStream]);
 
     // 🧩 Contexto expuesto
     const value = {
@@ -194,7 +161,7 @@ export const AudioProvider = ({ children }) => {
         switchStream,
         setAudioVolume,
         toggleMute,
-        streams: Object.keys(streams)
+        streams
     };
 
     return (
