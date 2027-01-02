@@ -1,452 +1,308 @@
 import { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import { useAudio } from '../../context/audioContext';
-import { toast } from 'sonner';
-import styles from './Live.module.css';
 import {
-    FaPlay, FaPause, FaVolumeUp, FaVolumeMute, FaSpinner,
-    FaBroadcastTower, FaUsers, FaShareAlt, FaHeart, FaRegHeart,
-    FaPhone, FaComment, FaCalendarAlt, FaChartLine, FaCog,
-    FaTimes, FaHeadphones, FaExclamationTriangle, FaSyncAlt,
+    FaPlay, FaHeadphones, FaCalendarAlt,
+    FaBroadcastTower, FaNewspaper, FaFutbol,
+    FaChevronRight, FaUsers,
 } from 'react-icons/fa';
+import styles from './Home.module.css';
 
-const FAVORITE_KEY = 'radio_favorite_main';
+const NEWS_ITEMS = [
+    'Messi anuncia renovación',
+    'Manchester City gana la Premier',
+    'Mbappé rumbo al Real Madrid',
+];
 
-const API_URL = import.meta.env.DEV ? 'http://localhost:4000/api' : '/api';
+export default function Home() {
+    const navigate = useNavigate();
+    const { user } = useAuth();
+    const { isPlaying, togglePlay } = useAudio();
 
-const hora = (date) => date.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-const ICONOS = { futbol: '⚽', basquet: '🏀', tenis: '🎾', motor: '🏎️', general: '📻' };
-const DEPORTES = { futbol: 'Fútbol', basquet: 'Básquet', tenis: 'Tenis', motor: 'Motor', general: 'Deportes' };
+    const [currentMatch, setCurrentMatch] = useState(null);
+    const [upcomingMatches, setUpcomingMatches] = useState([]);
+    const [livePrograms, setLivePrograms] = useState([]);
 
-export default function Live() {
-    /* 🎧 Audio context — fuente de verdad */
-    const {
-        isPlaying,
-        isLoading,
-        error,
-        volume,
-        isMuted,
-        metadata,
-        currentStream,
-        togglePlay,
-        setAudioVolume,
-        toggleMute,
-        switchStream,
-    } = useAudio();
-
-    /* 📦 Datos de la programación */
-    const [currentProgram, setCurrentProgram] = useState(null);
-    const [upcomingBroadcasts, setUpcomingBroadcasts] = useState([]);
-
-    /* 👥 UI */
-    const listeners = Number(metadata?.listeners ?? 0);
-    const [isLiked, setIsLiked] = useState(false);
-    const [showQualityTip, setShowQualityTip] = useState(true);
-
-    /* Programa actual y próximos, actualizados cada minuto */
+    /* 📦 Carga inicial de datos (mock) */
     useEffect(() => {
-        const load = async () => {
-            try {
-                const res = await fetch(`${API_URL}/schedule`);
-                if (!res.ok) return;
-                const { events } = await res.json();
-                const now = new Date();
-                const list = events.map((e) => ({ ...e, start: new Date(e.start), end: new Date(e.end) }));
-                const current = list.find((e) => e.start <= now && now < e.end);
+        setCurrentMatch({
+            id: 1,
+            league: 'Liga Profesional',
+            teamA: { name: 'Barcelona', logo: '🔵', score: 2 },
+            teamB: { name: 'Real Madrid', logo: '⚪', score: 1 },
+            minute: 78,
+            status: 'live',
+            commentary: 'Gran jugada de ataque por la derecha...',
+        });
 
-                setCurrentProgram({
-                    title: current?.title || 'Música y actualidad deportiva',
-                    description: 'MDsports Radio, las 24 horas',
-                    host: current?.hosts?.join(', ') || 'el equipo de MD Sports',
-                    image: ICONOS[current?.sport] || '📻',
-                    category: DEPORTES[current?.sport] || 'Deportes',
-                    startTime: current ? hora(current.start) : '',
-                    endTime: current ? hora(current.end) : '',
-                });
+        setUpcomingMatches([
+            { id: 1, teamA: 'Manchester City', teamB: 'Liverpool', date: 'Hoy 16:30', league: 'Premier League' },
+            { id: 2, teamA: 'PSG', teamB: 'Bayern Munich', date: 'Mañana 20:00', league: 'Champions League' },
+            { id: 3, teamA: 'Juventus', teamB: 'AC Milan', date: 'Dom 18:45', league: 'Serie A' },
+        ]);
 
-                setUpcomingBroadcasts(
-                    list.filter((e) => e.start > now).slice(0, 3).map((e) => ({
-                        id: e.id,
-                        title: e.title,
-                        host: e.hosts?.join(', ') || 'Equipo MD Sports',
-                        time: `${e.start.toLocaleDateString('es-AR', { weekday: 'short' })} ${hora(e.start)}`,
-                        sport: DEPORTES[e.sport] || 'Deportes',
-                        type: e.type,
-                    }))
-                );
-            } catch (err) {
-                console.warn('No se pudo cargar la programación', err);
-            }
-        };
-
-        load();
-        const interval = setInterval(load, 60000);
-        try {
-            setIsLiked(localStorage.getItem(FAVORITE_KEY) === 'true');
-        } catch { /* storage bloqueado */ }
-        return () => clearInterval(interval);
+        setLivePrograms([
+            { id: 1, name: 'Titulares Deportivos', host: 'Carlos Ruiz', time: 'AHORA', listeners: '2.4K', isLive: true },
+            { id: 2, name: 'Análisis Táctico', host: 'María López', time: '15:00', listeners: '1.8K' },
+            { id: 3, name: 'La Tribuna', host: 'Roberto Díaz', time: '17:30', listeners: '3.1K' },
+        ]);
     }, []);
 
-    /* 🎚️ Handlers */
-    const handleVolumeChange = (e) => {
-        setAudioVolume(parseInt(e.target.value, 10));
+    /* ⏱️ Simulación: el minuto avanza cada 30s hasta 90' */
+    useEffect(() => {
+        if (!currentMatch) return;
+        const interval = setInterval(() => {
+            setCurrentMatch((prev) => {
+                if (!prev || prev.minute >= 90) return prev;
+                return { ...prev, minute: prev.minute + 1 };
+            });
+        }, 30000);
+        return () => clearInterval(interval);
+    }, [currentMatch?.id]);
+
+    const getMatchStatus = (minute) => {
+        if (minute <= 45) return '1° TIEMPO';
+        if (minute <= 90) return '2° TIEMPO';
+        return 'FINALIZADO';
     };
 
-    const handleToggleFavorite = () => {
-        const next = !isLiked;
-        setIsLiked(next);
-        try { localStorage.setItem(FAVORITE_KEY, String(next)); } catch { /* noop */ }
-        toast.success(next ? 'Agregado a favoritos' : 'Quitado de favoritos');
+    /* 🎧 Escuchar en vivo: navega a /live y asegura reproducción */
+    const handleListenLive = () => {
+        if (!isPlaying) togglePlay();
+        navigate('/live');
     };
-
-    const handleShare = async () => {
-        const data = {
-            title: currentProgram?.title || 'MDsports en Directo',
-            text: `Escuchando ${currentProgram?.title || 'MDsports Radio'} en vivo`,
-            url: window.location.href,
-        };
-        try {
-            if (navigator.share) {
-                await navigator.share(data);
-            } else {
-                await navigator.clipboard.writeText(data.url);
-                toast.success('Enlace copiado al portapapeles');
-            }
-        } catch { /* usuario canceló el share */ }
-    };
-
-    const handleCall = () => {
-        toast.info('Líneas abiertas', {
-            description: '+1 (555) 123-4567 · Llamadas al aire',
-            duration: 4000,
-        });
-    };
-
-    const handleChat = () => {
-        toast.info('Chat en vivo próximamente');
-    };
-
-    const handleRetry = () => {
-        switchStream(currentStream || 'main');
-    };
-
-    const quickActions = [
-        { icon: <FaShareAlt />, label: 'Compartir', action: handleShare },
-        { icon: isLiked ? <FaHeart /> : <FaRegHeart />, label: 'Favorito', action: handleToggleFavorite, active: isLiked },
-        { icon: <FaPhone />, label: 'Llamar', action: handleCall },
-        { icon: <FaComment />, label: 'Chat', action: handleChat },
-    ];
 
     return (
-        <section className={styles.live}>
+        <section className={styles.home}>
 
-            {/* ============ HEADER ============ */}
-            <header className={styles.liveHeader}>
-                <div className={styles.liveBadge}>
-                    <span className={styles.liveDot} aria-hidden="true" />
-                    TRANSMISIÓN EN VIVO
-                </div>
-                <h1 className={styles.liveTitle}>MDsports en Directo</h1>
-                <div className={styles.listenersCount}>
-                    <FaUsers aria-hidden="true" />
-                    {listeners.toLocaleString('es')} oyentes en vivo
+            {/* ============ HERO ============ */}
+            <header className={styles.hero}>
+                <div className={styles.heroContent}>
+                    {user?.name && (
+                        <p className={styles.heroGreeting}>
+                            Hola de nuevo, <strong>{user.name}</strong> 👋
+                        </p>
+                    )}
+                    <h1 className={styles.heroTitle}>
+                        Bienvenido a <span className={styles.highlight}>MDsports</span>
+                    </h1>
+                    <p className={styles.heroSubtitle}>
+                        Tu casa del fútbol • Transmisiones en vivo • Análisis exclusivo
+                    </p>
+
+                    <div className={styles.heroActions}>
+                        <button
+                            type="button"
+                            className={styles.heroCta}
+                            onClick={handleListenLive}
+                        >
+                            <FaPlay /> Escuchar ahora
+                        </button>
+                        <button
+                            type="button"
+                            className={styles.heroSecondary}
+                            onClick={() => navigate('/schedule')}
+                        >
+                            <FaCalendarAlt /> Ver programación
+                        </button>
+                    </div>
+
+                    <div className={styles.heroStats}>
+                        <div className={styles.stat}>
+                            <span className={styles.statNumber}>24/7</span>
+                            <span className={styles.statLabel}>Cobertura</span>
+                        </div>
+                        <div className={styles.stat}>
+                            <span className={styles.statNumber}>50K+</span>
+                            <span className={styles.statLabel}>Oyentes</span>
+                        </div>
+                        <div className={styles.stat}>
+                            <span className={styles.statNumber}>LIVE</span>
+                            <span className={styles.statLabel}>Ahora</span>
+                        </div>
+                    </div>
                 </div>
             </header>
 
-            {/* ============ CONTENIDO ============ */}
-            <div className={styles.liveContent}>
-
-                {/* === COLUMNA PRINCIPAL === */}
-                <div className={styles.mainColumn}>
-
-                    {/* Programa actual */}
-                    <article className={styles.currentProgram}>
-                        <div className={styles.programHeader}>
-                            <div className={styles.programImage} aria-hidden="true">
-                                {currentProgram?.image}
-                            </div>
-                            <div className={styles.programInfo}>
-                                <span className={styles.programCategory}>
-                                    {currentProgram?.category}
-                                </span>
-                                <h2 className={styles.programTitle}>
-                                    {currentProgram?.title}
-                                </h2>
-                                <p className={styles.programHost}>
-                                    Con {currentProgram?.host}
-                                </p>
-                            </div>
-                        </div>
-
-                        <p className={styles.programDescription}>
-                            {currentProgram?.description}
-                        </p>
-
-                        <div className={styles.programSchedule}>
-                            <span className={styles.scheduleTime}>
-                                {currentProgram?.startTime ? `${currentProgram.startTime} - ${currentProgram.endTime}` : '24 horas'}
-                            </span>
-                        </div>
-                    </article>
-
-                    {/* Reproductor (SINCRONIZADO con el Player global) */}
-                    <div className={styles.audioPlayer}>
-
-                        {/* Error */}
-                        {error && (
-                            <div className={styles.errorBanner} role="alert">
-                                <span className={styles.errorText}>
-                                    <FaExclamationTriangle aria-hidden="true" />
-                                    {error}
-                                </span>
-                                <button
-                                    type="button"
-                                    className={styles.retryButton}
-                                    onClick={handleRetry}
-                                >
-                                    <FaSyncAlt /> Reintentar
-                                </button>
-                            </div>
-                        )}
-
-                        {/* Ahora sonando (metadata del stream) */}
-                        {metadata && (
-                            <div className={styles.nowPlaying}>
-                                <FaBroadcastTower aria-hidden="true" />
-                                <span className={styles.nowPlayingLabel}>Ahora:</span>
-                                <strong className={styles.nowPlayingTitle}>
-                                    {metadata.title}
-                                </strong>
-                                {metadata.artist && metadata.artist !== 'Selecciona un stream' && (
-                                    <span className={styles.nowPlayingArtist}>
-                                        · {metadata.artist}
-                                    </span>
-                                )}
-                            </div>
-                        )}
-
-                        <div className={styles.playerControls}>
-                            <button
-                                type="button"
-                                className={`${styles.playButton} ${isPlaying ? styles.playing : ''}`}
-                                onClick={togglePlay}
-                                disabled={isLoading}
-                                aria-label={isPlaying ? 'Pausar' : 'Reproducir'}
-                            >
-                                {isLoading ? (
-                                    <>
-                                        <FaSpinner className={styles.spinner} />
-                                        <span>CONECTANDO...</span>
-                                    </>
-                                ) : isPlaying ? (
-                                    <>
-                                        <FaPause className={styles.buttonIcon} />
-                                        <span>PAUSAR</span>
-                                    </>
-                                ) : (
-                                    <>
-                                        <FaPlay className={styles.buttonIcon} />
-                                        <span>ESCUCHAR</span>
-                                    </>
-                                )}
-                            </button>
-
-                            <div className={styles.volumeControl}>
-                                <button
-                                    type="button"
-                                    className={styles.volumeButton}
-                                    onClick={toggleMute}
-                                    aria-label={isMuted ? 'Activar sonido' : 'Silenciar'}
-                                >
-                                    {isMuted || volume === 0
-                                        ? <FaVolumeMute />
-                                        : <FaVolumeUp />}
-                                </button>
-
-                                <div className={styles.volumeSliderWrapper}>
-                                    <input
-                                        type="range"
-                                        min="0"
-                                        max="100"
-                                        value={isMuted ? 0 : volume}
-                                        onChange={handleVolumeChange}
-                                        className={styles.volumeSlider}
-                                        aria-label="Control de volumen"
-                                    />
-                                    <div
-                                        className={styles.volumeSliderFill}
-                                        style={{ width: `${isMuted ? 0 : volume}%` }}
-                                    />
-                                </div>
-
-                                <span className={styles.volumeValue}>
-                                    {isMuted ? '0' : volume}%
-                                </span>
-                            </div>
-                        </div>
-
-                        <div className={styles.playerStatus}>
-                            <div className={`${styles.status} ${isPlaying ? styles.liveStatus : styles.idle}`}>
-                                {isLoading ? (
-                                    <>
-                                        <FaSpinner className={styles.spinner} />
-                                        CONECTANDO
-                                    </>
-                                ) : isPlaying ? (
-                                    <>
-                                        <span className={styles.statusDotLive} aria-hidden="true" />
-                                        TRANSMITIENDO
-                                    </>
-                                ) : (
-                                    <>
-                                        <span className={styles.statusDotIdle} aria-hidden="true" />
-                                        EN PAUSA
-                                    </>
-                                )}
-                            </div>
-
-                            {/* Buffer solo visible mientras carga o reproduciendo */}
-                            {(isLoading || isPlaying) && (
-                                <div className={styles.bufferIndicator} aria-hidden="true">
-                                    <div
-                                        className={
-                                            `${styles.bufferBar} ` +
-                                            (isLoading ? styles.bufferBarLoading : styles.bufferBarConnected)
-                                        }
-                                    />
-                                </div>
-                            )}
-                        </div>
+            {/* ============ PARTIDO EN VIVO ============ */}
+            {currentMatch && (
+                <section className={styles.liveMatchSection} aria-labelledby="live-match-title">
+                    <div className={styles.sectionHeader}>
+                        <h2 id="live-match-title" className={styles.sectionTitle}>
+                            <span className={styles.liveIndicator} aria-hidden="true" />
+                            PARTIDO EN VIVO
+                        </h2>
+                        <span className={styles.matchLeagueBadge}>{currentMatch.league}</span>
                     </div>
 
-                    {/* Acciones rápidas */}
-                    <div className={styles.quickActions}>
-                        <h3 className={styles.actionsTitle}>Acciones Rápidas</h3>
-                        <div className={styles.actionsGrid}>
-                            {quickActions.map((action, index) => (
-                                <button
-                                    key={index}
-                                    type="button"
-                                    className={`${styles.actionButton} ${action.active ? styles.actionButtonActive : ''}`}
-                                    onClick={action.action}
-                                    aria-pressed={action.active !== undefined ? action.active : undefined}
-                                >
-                                    <span className={styles.actionIcon}>{action.icon}</span>
-                                    <span className={styles.actionLabel}>{action.label}</span>
-                                </button>
-                            ))}
+                    <article className={styles.matchCard}>
+                        <div className={styles.teams}>
+                            <div className={styles.team}>
+                                <span className={styles.teamLogo} aria-hidden="true">{currentMatch.teamA.logo}</span>
+                                <span className={styles.teamName}>{currentMatch.teamA.name}</span>
+                                <span className={styles.teamScore}>{currentMatch.teamA.score}</span>
+                            </div>
+
+                            <div className={styles.matchInfo}>
+                                <div className={styles.matchTime}>
+                                    <span className={styles.minute} aria-live="polite">{currentMatch.minute}'</span>
+                                    <span className={styles.matchStatus}>{getMatchStatus(currentMatch.minute)}</span>
+                                </div>
+                                <div className={styles.vs}>VS</div>
+                            </div>
+
+                            <div className={styles.team}>
+                                <span className={styles.teamScore}>{currentMatch.teamB.score}</span>
+                                <span className={styles.teamName}>{currentMatch.teamB.name}</span>
+                                <span className={styles.teamLogo} aria-hidden="true">{currentMatch.teamB.logo}</span>
+                            </div>
                         </div>
+
+                        <div className={styles.matchCommentary}>
+                            <p>{currentMatch.commentary}</p>
+                        </div>
+
+                        <button
+                            type="button"
+                            className={`${styles.listenButton} ${isPlaying ? styles.listenButtonPlaying : ''}`}
+                            onClick={handleListenLive}
+                        >
+                            <FaHeadphones />
+                            {isPlaying ? 'ESCUCHANDO EN VIVO' : 'ESCUCHAR EN VIVO'}
+                        </button>
+                    </article>
+                </section>
+            )}
+
+            {/* ============ CONTENT GRID ============ */}
+            <div className={styles.contentGrid}>
+
+                {/* Próximos Partidos */}
+                <div className={styles.gridSection}>
+                    <div className={styles.gridHeader}>
+                        <h3 className={styles.gridTitle}>Próximos Partidos</h3>
+                        <Link to="/sports" className={styles.seeMore}>
+                            Ver todos <FaChevronRight aria-hidden="true" />
+                        </Link>
+                    </div>
+                    <div className={styles.matchesList}>
+                        {upcomingMatches.map((match) => (
+                            <Link
+                                key={match.id}
+                                to="/sports"
+                                className={styles.upcomingMatch}
+                                aria-label={`${match.teamA} vs ${match.teamB}, ${match.date}`}
+                            >
+                                <div className={styles.matchDetails}>
+                                    <span className={styles.matchTeams}>
+                                        {match.teamA} vs {match.teamB}
+                                    </span>
+                                    <span className={styles.upcomingLeague}>{match.league}</span>
+                                </div>
+                                <span className={styles.matchDate}>{match.date}</span>
+                            </Link>
+                        ))}
                     </div>
                 </div>
 
-                {/* === SIDEBAR === */}
-                <aside className={styles.sidebar}>
-
-                    {/* Próximas transmisiones */}
-                    <div className={styles.upcomingSection}>
-                        <h3 className={styles.sidebarTitle}>
-                            <FaCalendarAlt className={styles.titleIcon} aria-hidden="true" />
-                            Próximas Transmisiones
-                        </h3>
-                        <div className={styles.upcomingList}>
-                            {upcomingBroadcasts.map((broadcast) => (
-                                <div key={broadcast.id} className={styles.upcomingItem}>
-                                    <div className={styles.upcomingInfo}>
-                                        <h4 className={styles.upcomingTitle}>
-                                            {broadcast.title}
-                                        </h4>
-                                        <p className={styles.upcomingHost}>
-                                            {broadcast.host}
-                                        </p>
-                                        <div className={styles.upcomingMeta}>
-                                            <span className={styles.upcomingSport}>
-                                                {broadcast.sport}
-                                            </span>
-                                            <span className={styles.upcomingType}>
-                                                {broadcast.type}
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <div className={styles.upcomingTime}>
-                                        {broadcast.time}
-                                    </div>
+                {/* Programas en vivo */}
+                <div className={styles.gridSection}>
+                    <div className={styles.gridHeader}>
+                        <h3 className={styles.gridTitle}>Programas en Vivo</h3>
+                        <Link to="/programs" className={styles.seeMore}>
+                            Ver todos <FaChevronRight aria-hidden="true" />
+                        </Link>
+                    </div>
+                    <div className={styles.programsList}>
+                        {livePrograms.map((program) => (
+                            <Link
+                                key={program.id}
+                                to="/programs"
+                                className={`${styles.programCard} ${program.isLive ? styles.programCardLive : ''}`}
+                            >
+                                <div className={styles.programInfo}>
+                                    <h4 className={styles.programName}>
+                                        {program.isLive && (
+                                            <span className={styles.programLiveDot} aria-hidden="true" />
+                                        )}
+                                        {program.name}
+                                    </h4>
+                                    <p className={styles.programHost}>Con {program.host}</p>
                                 </div>
-                            ))}
-                        </div>
+                                <div className={styles.programMeta}>
+                                    <span className={`${styles.programTime} ${program.isLive ? styles.programTimeLive : ''}`}>
+                                        {program.time}
+                                    </span>
+                                    <span className={styles.programListeners}>
+                                        <FaUsers aria-hidden="true" /> {program.listeners}
+                                    </span>
+                                </div>
+                            </Link>
+                        ))}
                     </div>
+                </div>
 
-                    {/* Estadísticas en vivo */}
-                    <div className={styles.statsSection}>
-                        <h3 className={styles.sidebarTitle}>
-                            <FaChartLine className={styles.titleIcon} aria-hidden="true" />
-                            Estadísticas en Vivo
-                        </h3>
-                        <div className={styles.statsGrid}>
-                            <div className={styles.statItem}>
-                                <span className={styles.statValue}>
-                                    {listeners.toLocaleString('es')}
-                                </span>
-                                <span className={styles.statLabel}>Oyentes</span>
-                            </div>
-                            <div className={styles.statItem}>
-                                <span className={styles.statValue}>89%</span>
-                                <span className={styles.statLabel}>Calidad Audio</span>
-                            </div>
-                            <div className={styles.statItem}>
-                                <span className={styles.statValue}>45</span>
-                                <span className={styles.statLabel}>Países</span>
-                            </div>
-                            <div className={styles.statItem}>
-                                <span className={styles.statValue}>0.2s</span>
-                                <span className={styles.statLabel}>Retraso</span>
-                            </div>
-                        </div>
+                {/* Acciones rápidas */}
+                <div className={styles.gridSection}>
+                    <div className={styles.gridHeader}>
+                        <h3 className={styles.gridTitle}>Acciones Rápidas</h3>
                     </div>
-
-                    {/* Información técnica */}
-                    <div className={styles.techInfo}>
-                        <h3 className={styles.sidebarTitle}>
-                            <FaCog className={styles.titleIcon} aria-hidden="true" />
-                            Información Técnica
-                        </h3>
-                        <div className={styles.techList}>
-                            <div className={styles.techItem}>
-                                <span>Formato</span>
-                                <span>{metadata?.bitrate || 'MP3 128kbps'}</span>
-                            </div>
-                            <div className={styles.techItem}>
-                                <span>Frecuencia</span>
-                                <span>44.1 kHz</span>
-                            </div>
-                            <div className={styles.techItem}>
-                                <span>Servidor</span>
-                                <span>NYC-01</span>
-                            </div>
-                            <div className={styles.techItem}>
-                                <span>Estado</span>
-                                <span className={styles.statusOnline}>● En Línea</span>
-                            </div>
-                        </div>
+                    <div className={styles.actionsGrid}>
+                        <button
+                            type="button"
+                            className={styles.actionButton}
+                            onClick={() => navigate('/live')}
+                        >
+                            <FaBroadcastTower className={styles.actionIcon} aria-hidden="true" />
+                            <span>Radio en Vivo</span>
+                        </button>
+                        <button
+                            type="button"
+                            className={styles.actionButton}
+                            onClick={() => navigate('/news')}
+                        >
+                            <FaNewspaper className={styles.actionIcon} aria-hidden="true" />
+                            <span>Noticias</span>
+                        </button>
+                        <button
+                            type="button"
+                            className={styles.actionButton}
+                            onClick={() => navigate('/sports')}
+                        >
+                            <FaFutbol className={styles.actionIcon} aria-hidden="true" />
+                            <span>Resultados</span>
+                        </button>
+                        <button
+                            type="button"
+                            className={styles.actionButton}
+                            onClick={() => navigate('/schedule')}
+                        >
+                            <FaCalendarAlt className={styles.actionIcon} aria-hidden="true" />
+                            <span>Calendario</span>
+                        </button>
                     </div>
-                </aside>
+                </div>
             </div>
 
-            {/* ============ CALIDAD (dismissible) ============ */}
-            {showQualityTip && (
-                <div className={styles.qualityNotification} role="status">
-                    <div className={styles.qualityInfo}>
-                        <FaHeadphones className={styles.qualityIcon} aria-hidden="true" />
-                        <span>Disfruta de la mejor calidad de audio. Recomendamos usar auriculares.</span>
+            {/* ============ NEWS TICKER (FIXED) ============ */}
+            <div className={styles.newsTicker} aria-label="Últimas noticias">
+                <div className={styles.tickerLabel}>ÚLTIMAS NOTICIAS</div>
+                <div className={styles.tickerWrapper}>
+                    <div className={styles.tickerContent}>
+                        <span className={styles.tickerItem}>
+                            {NEWS_ITEMS.map((item, i) => (
+                                <span key={i}>• {item} </span>
+                            ))}
+                        </span>
+                        <span className={styles.tickerItem} aria-hidden="true">
+                            {NEWS_ITEMS.map((item, i) => (
+                                <span key={i}>• {item} </span>
+                            ))}
+                        </span>
                     </div>
-                    <button
-                        type="button"
-                        className={styles.dismissBtn}
-                        onClick={() => setShowQualityTip(false)}
-                        aria-label="Cerrar aviso"
-                    >
-                        <FaTimes />
-                    </button>
                 </div>
-            )}
+            </div>
         </section>
     );
 }
